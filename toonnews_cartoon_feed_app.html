@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToonNews — Cartoon & Meme News Feed</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Comic Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Inter:wght@500;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --ink: #18181b;
+      --paper: #fffdf5;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+    }
+
+    .font-comic-title {
+      font-family: 'Bangers', cursive;
+      letter-spacing: 0.04em;
+    }
+
+    .font-comic-body {
+      font-family: 'Comic Neue', cursive;
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Halftone comic background */
+    .halftone {
+      background-image: radial-gradient(rgba(24, 24, 27, 0.12) 1.25px, transparent 1.25px);
+      background-size: 10px 10px;
+    }
+
+    /* Bold comic card shadow */
+    .comic-shadow {
+      box-shadow: 4px 4px 0px #18181b;
+    }
+
+    .comic-shadow-sm {
+      box-shadow: 2px 2px 0px #18181b;
+    }
+
+    /* Stack mode snap container */
+    .stack-feed {
+      height: 100dvh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+    }
+
+    .stack-slide {
+      height: 100dvh;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      padding-top: 7.75rem; /* space for sticky header */
+      padding-bottom: 1.25rem;
+    }
+
+    /* Masonry mode free scroll */
+    .masonry-feed {
+      height: 100dvh;
+      overflow-y: auto;
+      padding-top: 7.75rem;
+      padding-bottom: 3rem;
+    }
+
+    /* Flip card 3D */
+    .flip-perspective {
+      perspective: 1200px;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Pop burst animation */
+    @keyframes powPop {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-12deg); opacity: 0; }
+      30% { transform: translate(-50%, -50%) scale(1.15) rotate(6deg); opacity: 1; }
+      70% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.35) rotate(4deg); opacity: 0; }
+    }
+    .pow-burst {
+      animation: powPop 0.65s ease-out forwards;
+    }
+
+    /* Toast slide */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-in {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+
+    /* SVG fit */
+    .art-slot svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .art-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 1rem;
+      border: 2px solid #18181b;
+    }
+  </style>
+</head>
+<body class="bg-[#fffdf5] text-zinc-900 select-none">
+
+  <!-- Sticky Top Bar -->
+  <header
+    class="fixed top-0 inset-x-0 z-40 bg-[#fffdf5]/95 backdrop-blur-md border-b-[3px] border-zinc-900"
+  >
+    <div class="max-w-2xl mx-auto px-3 pt-2.5 pb-2 space-y-2">
+      <!-- Row 1: Brand + Tone Dial + Mode Toggle -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span
+            class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-400 border-2 border-zinc-900 comic-shadow-sm font-comic-title text-xl leading-none"
+          >
+            T!
+          </span>
+          <div class="leading-tight truncate">
+            <h1 class="font-comic-title text-2xl leading-none tracking-wide">
+              Toon<span class="text-rose-500">News</span>
+            </h1>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Daily Comic Feed
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Tone Dial -->
+          <label class="sr-only" for="tone-select">Humor voice</label>
+          <select
+            id="tone-select"
+            aria-label="Humor voice"
+            class="h-8 px-2 rounded-xl border-2 border-zinc-900 bg-white text-[11px] font-extrabold comic-shadow-sm focus:outline-none cursor-pointer"
+          >
+            <option value="roast">Voice: Roast</option>
+            <option value="deadpan">Voice: Deadpan</option>
+            <option value="eli5">Voice: ELI5</option>
+          </select>
+
+          <!-- Mode Toggle: Stack / Masonry -->
+          <div class="flex items-center rounded-xl border-2 border-zinc-900 bg-zinc-100 p-0.5 comic-shadow-sm">
+            <button
+              id="btn-stack"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-zinc-900 text-amber-300"
+            >
+              Stack
+            </button>
+            <button
+              id="btn-masonry"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-700"
+            >
+              Masonry
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Horizontal Sticky Category Chips -->
+      <nav
+        id="category-bar"
+        aria-label="News categories"
+        class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+      ></nav>
+    </div>
+  </header>
+
+  <!-- Main Feed Container -->
+  <main id="feed-container" class="max-w-2xl mx-auto px-3 stack-feed no-scrollbar"></main>
+
+  <!-- Inline Toast (replaces alert()) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-900 text-amber-300 border-2 border-amber-300 text-xs font-extrabold comic-shadow"
+  ></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Categories & Themes ---
+      const CATEGORIES = [
+        'All',
+        'Politics',
+        'Tech',
+        'Economy',
+        'World',
+        'Sports',
+        'Pop Culture',
+        'Science',
+        'Health',
+        'Gaming',
+        'Travel',
+        'Climate',
+      ];
+
+      const CATEGORY_THEMES = {
+        Politics: { bg: '#fecdd3', accent: '#f43f5e', badge: 'bg-rose-500 text-white' },
+        Tech: { bg: '#bfdbfe', accent: '#2563eb', badge: 'bg-blue-600 text-white' },
+        Economy: { bg: '#bbf7d0', accent: '#16a34a', badge: 'bg-emerald-600 text-white' },
+        World: { bg: '#ddd6fe', accent: '#7c3aed', badge: 'bg-violet-600 text-white' },
+        Sports: { bg: '#fed7aa', accent: '#ea580c', badge: 'bg-orange-500 text-white' },
+        'Pop Culture': { bg: '#fbcfe8', accent: '#db2777', badge: 'bg-pink-600 text-white' },
+        Science: { bg: '#a5f3fc', accent: '#0891b2', badge: 'bg-cyan-600 text-white' },
+        Health: { bg: '#bbf7d0', accent: '#059669', badge: 'bg-teal-600 text-white' },
+        Gaming: { bg: '#c7d2fe', accent: '#4f46e5', badge: 'bg-indigo-600 text-white' },
+        Travel: { bg: '#fde68a', accent: '#d97706', badge: 'bg-amber-500 text-zinc-900' },
+        Climate: { bg: '#d9f99d', accent: '#65a30d', badge: 'bg-lime-600 text-white' },
+      };
+
+      const SERIOUS_CATEGORIES = new Set(['World', 'Health', 'Climate']);
+
+      const EMOJIS = [
+        { key: 'laugh', icon: '😂' },
+        { key: 'fire', icon: '🔥' },
+        { key: 'mind', icon: '🤯' },
+        { key: 'clap', icon: '👏' },
+      ];
+
+      // --- Built-in Cartoon/Meme SVG Templates (Fallback) ---
+      const SVG_TEMPLATES = {
+        chart: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <rect width="260" height="190" fill="transparent"/>
+            <line x1="28" y1="158" x2="236" y2="158" stroke="#18181b" stroke-width="5" stroke-linecap="round"/>
+            <line x1="28" y1="158" x2="28" y2="28" stroke="#18181b" stroke-width="5" stroke-linecap="round"/>
+            <path d="M38 135 L85 110 L125 130 L175 68 L225 42" fill="none" stroke="${accent}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="225" cy="42" r="10" fill="#facc15" stroke="#18181b" stroke-width="4"/>
+            <circle cx="175" cy="68" r="7" fill="#fff" stroke="#18181b" stroke-width="3.5"/>
+            <rect x="44" y="34" width="76" height="32" rx="10" fill="#fff" stroke="#18181b" stroke-width="3.5"/>
+            <text x="82" y="55" text-anchor="middle" font-family="Bangers, sans-serif" font-size="16" fill="#18181b">STONKS?</text>
+          </svg>`,
+        robot: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <line x1="130" y1="22" x2="130" y2="48" stroke="#18181b" stroke-width="5"/>
+            <circle cx="130" cy="18" r="9" fill="#facc15" stroke="#18181b" stroke-width="4"/>
+            <rect x="74" y="48" width="112" height="84" rx="20" fill="${accent}" stroke="#18181b" stroke-width="5"/>
+            <rect x="92" y="70" width="28" height="22" rx="6" fill="#fff" stroke="#18181b" stroke-width="3.5"/>
+            <rect x="140" y="70" width="28" height="22" rx="6" fill="#fff" stroke="#18181b" stroke-width="3.5"/>
+            <circle cx="106" cy="81" r="5" fill="#18181b"/>
+            <circle cx="154" cy="81" r="5" fill="#18181b"/>
+            <rect x="100" y="106" width="60" height="10" rx="5" fill="#fff" stroke="#18181b" stroke-width="3"/>
+            <rect x="88" y="138" width="84" height="34" rx="10" fill="#fff" stroke="#18181b" stroke-width="4.5"/>
+          </svg>`,
+        globe: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="130" cy="95" r="64" fill="${accent}" stroke="#18181b" stroke-width="5"/>
+            <ellipse cx="130" cy="95" rx="28" ry="64" fill="none" stroke="#18181b" stroke-width="4"/>
+            <line x1="66" y1="95" x2="194" y2="95" stroke="#18181b" stroke-width="4"/>
+            <path d="M78 65 Q130 80 182 65" fill="none" stroke="#fff" stroke-width="4"/>
+            <path d="M78 125 Q130 110 182 125" fill="none" stroke="#fff" stroke-width="4"/>
+            <circle cx="176" cy="48" r="14" fill="#facc15" stroke="#18181b" stroke-width="4"/>
+          </svg>`,
+        trophy: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <path d="M88 42 H172 V88 C172 115 152 132 130 132 C108 132 88 115 88 88 Z" fill="#facc15" stroke="#18181b" stroke-width="5"/>
+            <path d="M88 58 H62 C62 84 74 96 88 96" fill="none" stroke="#18181b" stroke-width="5"/>
+            <path d="M172 58 H198 C198 84 186 96 172 96" fill="none" stroke="#18181b" stroke-width="5"/>
+            <rect x="118" y="132" width="24" height="22" fill="${accent}" stroke="#18181b" stroke-width="4.5"/>
+            <rect x="92" y="152" width="76" height="18" rx="6" fill="#18181b"/>
+            <text x="130" y="96" text-anchor="middle" font-family="Bangers, sans-serif" font-size="26" fill="#18181b">#1</text>
+          </svg>`,
+        rocket: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="130" cy="148" rx="44" ry="18" fill="#fef08a" stroke="#18181b" stroke-width="4"/>
+            <path d="M130 24 C156 54 160 100 154 134 H106 C100 100 104 54 130 24 Z" fill="#fff" stroke="#18181b" stroke-width="5"/>
+            <circle cx="130" cy="82" r="14" fill="${accent}" stroke="#18181b" stroke-width="4"/>
+            <path d="M106 112 L80 134 L106 134 Z" fill="${accent}" stroke="#18181b" stroke-width="4"/>
+            <path d="M154 112 L180 134 L154 134 Z" fill="${accent}" stroke="#18181b" stroke-width="4"/>
+          </svg>`,
+        gamepad: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <rect x="44" y="64" width="172" height="84" rx="34" fill="${accent}" stroke="#18181b" stroke-width="5"/>
+            <rect x="78" y="98" width="32" height="12" rx="3" fill="#fff" stroke="#18181b" stroke-width="3"/>
+            <rect x="88" y="88" width="12" height="32" rx="3" fill="#fff" stroke="#18181b" stroke-width="3"/>
+            <circle cx="164" cy="96" r="8" fill="#facc15" stroke="#18181b" stroke-width="3"/>
+            <circle cx="184" cy="112" r="8" fill="#fb7185" stroke="#18181b" stroke-width="3"/>
+          </svg>`,
+        leaf: (accent) => `
+          <svg viewBox="0 0 260 190" xmlns="http://www.w3.org/2000/svg">
+            <path d="M130 154 C64 146 58 74 132 34 C198 72 198 144 130 154 Z" fill="${accent}" stroke="#18181b" stroke-width="5"/>
+            <path d="M130 154 Q128 96 132 48" fill="none" stroke="#18181b" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M130 112 L102 94" stroke="#18181b" stroke-width="4" stroke-linecap="round"/>
+            <path d="M130 96 L158 78" stroke="#18181b" stroke-width="4" stroke-linecap="round"/>
+          </svg>`,
+      };
+
+      // --- Fallback Cartoon News Deck ---
+      const FALLBACK_NEWS = [
+        {
+          category: 'Tech',
+          headline: 'AI Assistant Promises To Do Your Work, Immediately Asks For A Prompt',
+          speech: {
+            roast: '“Tell me what to write, then I’ll sound smarter than you.”',
+            deadpan: '“Human still required to type the first sentence.”',
+            eli5: '“The smart robot still needs your homework instructions!”',
+          },
+          source: 'TechWire',
+          sourceUrl: 'https://example.com/tech',
+          artType: 'robot',
+          facts: [
+            'Enterprise teams report higher draft speed with AI copilots.',
+            'Prompt quality remains the main driver of output accuracy.',
+            'Human review is still required before publishing.',
+          ],
+        },
+        {
+          category: 'Economy',
+          headline: 'Grocery Cart Full Of Three Items Quietly Crosses Luxury Status',
+          speech: {
+            roast: '“Sir, do you want financing on those avocados?”',
+            deadpan: '“Food prices remain elevated despite slower headline inflation.”',
+            eli5: '“The same snacks cost more coins than last year.”',
+          },
+          source: 'MarketBeat',
+          sourceUrl: 'https://example.com/economy',
+          artType: 'chart',
+          facts: [
+            'Household food baskets have stayed sticky above pre-2020 norms.',
+            'Supply chain energy costs continue influencing retail pricing.',
+            'Store-brand switches are hitting multi-year highs.',
+          ],
+        },
+        {
+          category: 'Politics',
+          headline: 'Committee Schedules Three-Hour Meeting To Schedule Next Meeting',
+          speech: {
+            roast: '“Progress: we agreed on the font for the agenda.”',
+            deadpan: '“No vote was taken; subcommittees will reconvene next week.”',
+            eli5: '“They met just to pick a day to talk later.”',
+          },
+          source: 'CapitolDaily',
+          sourceUrl: 'https://example.com/politics',
+          artType: 'globe',
+          facts: [
+            'Procedural talks delayed the bill’s floor vote.',
+            'Both sides requested additional budget impact memos.',
+            'A revised timeline is expected after recess.',
+          ],
+        },
+        {
+          category: 'Sports',
+          headline: 'Coach Calls Loss A “Great Learning Experience” For Fifth Straight Week',
+          speech: {
+            roast: '“At this point they’re graduating with honors.”',
+            deadpan: '“The team sits at the bottom of the table with injuries mounting.”',
+            eli5: '“They lost again, but hope practice helps next time.”',
+          },
+          source: 'ScoreDesk',
+          sourceUrl: 'https://example.com/sports',
+          artType: 'trophy',
+          facts: [
+            'Defensive errors accounted for three conceded goals.',
+            'Two key starters return from injury next weekend.',
+            'Fan polls show declining confidence in current tactics.',
+          ],
+        },
+        {
+          category: 'Science',
+          headline: 'New Telescope Spots Distant Planet With Milder Mondays Than Earth',
+          speech: {
+            roast: '“Rent is probably still $3,000 a month.”',
+            deadpan: '“Astronomers detected atmospheric signatures 120 light-years away.”',
+            eli5: '“A giant space camera found a faraway planet.”',
+          },
+          source: 'OrbitPost',
+          sourceUrl: 'https://example.com/science',
+          artType: 'rocket',
+          facts: [
+            'Deep-space spectroscopy revealed water vapor traces.',
+            'The exoplanet orbits within its star’s habitable zone.',
+            'Follow-up observations are scheduled for next quarter.',
+          ],
+        },
+        {
+          category: 'Gaming',
+          headline: 'Next-Gen Console Launches With 4K Graphics And A 90GB Day-One Patch',
+          speech: {
+            roast: '“Plug and play—in approximately 4 hours.”',
+            deadpan: '“Firmware updates are required before first online login.”',
+            eli5: '“You have to wait for a big download before playing.”',
+          },
+          source: 'PixelPress',
+          sourceUrl: 'https://example.com/gaming',
+          artType: 'gamepad',
+          facts: [
+            'Initial hardware shipments sold out within minutes.',
+            'Day-one patch improves frame pacing and controller latency.',
+            'Backwards compatibility covers over 95% of previous titles.',
+          ],
+        },
+        {
+          category: 'Climate',
+          headline: 'Global Renewable Capacity Hits Record High As Battery Costs Fall',
+          speech: {
+            roast: '“Solar finally got the main-character arc.”',
+            deadpan: '“Grid-scale storage deployments rose sharply this year.”',
+            eli5: '“Clean power from the sun and wind is getting cheaper.”',
+          },
+          source: 'GreenLedger',
+          sourceUrl: 'https://example.com/climate',
+          artType: 'leaf',
+          facts: [
+            'Utility-scale solar led all new global power additions.',
+            'Lithium battery pack prices fell double digits year-over-year.',
+            'Grid transmission upgrades remain the primary bottleneck.',
+          ],
+        },
+        {
+          category: 'Health',
+          headline: 'Study Confirms 20-Minute Walk Beats Doomscrolling For Brain Health',
+          speech: {
+            roast: '“Reading this while lying on the couch, respectfully.”',
+            deadpan: '“Light daily movement lowers cortisol and improves sleep.”',
+            eli5: '“Going outside for a short walk makes your brain happier.”',
+          },
+          source: 'WellBrief',
+          sourceUrl: 'https://example.com/health',
+          artType: 'leaf',
+          facts: [
+            'Participants walking 20 minutes daily reported lower stress.',
+            'Evening screen reduction correlated with deeper REM sleep.',
+            'No gym membership required to see measurable benefits.',
+          ],
+        },
+        {
+          category: 'World',
+          headline: 'Major Port Cities Pilot Automated Electric Cargo Shuttles',
+          speech: {
+            roast: '“Quiet, clean, and still stuck behind one cyclist.”',
+            deadpan: '“Zero-emission freight corridors aim to cut urban congestion.”',
+            eli5: '“Big electric trucks are testing quieter ways to move boxes.”',
+          },
+          source: 'GlobalWire',
+          sourceUrl: 'https://example.com/world',
+          artType: 'globe',
+          facts: [
+            'Three coastal hubs launched 12-month pilot programs.',
+            'Estimated diesel reductions exceed 30% on short-haul routes.',
+            'Results will guide national port electrification budgets.',
+          ],
+        },
+        {
+          category: 'Pop Culture',
+          headline: 'Streaming Platform Cancels Hit Show, Immediately Announces Three Spinoffs',
+          speech: {
+            roast: '“Why finish a story when you can milk the lore?”',
+            deadpan: '“Studios are prioritizing lower-cost franchise extensions.”',
+            eli5: '“They stopped the main show to make side shows instead.”',
+          },
+          source: 'PopPulse',
+          sourceUrl: 'https://example.com/pop',
+          artType: 'chart',
+          facts: [
+            'Production costs drove the cancellation of Season 4.',
+            'Two animated spinoffs are already in pre-production.',
+            'Fan petitions crossed 250,000 signatures within 48 hours.',
+          ],
+        },
+        {
+          category: 'Travel',
+          headline: 'Airlines Introduce “Priority Boarding” Tier For People With No Luggage',
+          speech: {
+            roast: '“Soon walking onto the plane will be a subscription.”',
+            deadpan: '“Carriers are unbundling cabin zones to boost ancillary revenue.”',
+            eli5: '“Airlines made a special line for light packers.”',
+          },
+          source: 'JetBrief',
+          sourceUrl: 'https://example.com/travel',
+          artType: 'rocket',
+          facts: [
+            'Turnaround times improved during early gate trials.',
+            'Overhead bin disputes remain the top boarding delay cause.',
+            'Loyalty members keep existing boarding group privileges.',
+          ],
+        },
+      ];
+
+      // --- State ---
+      let NEWS_DECK = [...FALLBACK_NEWS];
+      const state = {
+        mode: 'stack', // 'stack' | 'masonry'
+        category: 'All',
+        tone: 'roast', // 'roast' | 'deadpan' | 'eli5'
+        itemCounter: 0,
+        isAppending: false,
+      };
+
+      // --- DOM References ---
+      const feedContainer = document.getElementById('feed-container');
+      const categoryBar = document.getElementById('category-bar');
+      const btnStack = document.getElementById('btn-stack');
+      const btnMasonry = document.getElementById('btn-masonry');
+      const toneSelect = document.getElementById('tone-select');
+      const toastEl = document.getElementById('toast');
+
+      let masonryColLeft = null;
+      let masonryColRight = null;
+      let toastTimer = null;
+
+      // --- Helpers ---
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden', 'toast-in');
+        void toastEl.offsetWidth;
+        toastEl.classList.add('toast-in');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 1800);
+      }
+
+      // Lightweight sanitizer for agent-generated inline SVGs
+      function sanitizeSvg(raw) {
+        if (typeof raw !== 'string' || !raw.includes('<svg')) return null;
+        const cleaned = raw
+          .replace(/<script[\s\S]*?<\/script>/gi, '')
+          .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+          .replace(/\son\w+="[^"]*"/gi, '')
+          .replace(/\son\w+='[^']*'/gi, '')
+          .replace(/javascript:/gi, '');
+        return cleaned;
+      }
+
+      function createInitialReactions(seed) {
+        return {
+          laugh: 12 + ((seed * 13) % 85),
+          fire: 8 + ((seed * 7) % 64),
+          mind: 5 + ((seed * 11) % 42),
+          clap: 9 + ((seed * 17) % 55),
+          picked: null,
+        };
+      }
+
+      function createNewsItem(selectedCategory) {
+        const pool =
+          selectedCategory === 'All'
+            ? NEWS_DECK
+            : NEWS_DECK.filter((n) => n.category === selectedCategory);
+        const source = pool.length ? pool : NEWS_DECK;
+        const base = source[state.itemCounter % source.length];
+        const seed = state.itemCounter++;
+        const theme = CATEGORY_THEMES[base.category] || {
+          bg: '#fde68a',
+          accent: '#f59e0b',
+          badge: 'bg-zinc-900 text-white',
+        };
+
+        return {
+          ...base,
+          id: `toon-${seed}`,
+          theme,
+          heightWeight: 1 + ((seed * 37) % 10) / 20,
+          reactions: createInitialReactions(seed),
+        };
+      }
+
+      function getSpeechText(item) {
+        if (item.speech && typeof item.speech === 'object') {
+          return item.speech[state.tone] || item.speech.roast || '';
+        }
+        return item.speech || '';
+      }
+
+      function renderArt(item) {
+        if (typeof item.imageUrl === 'string' && item.imageUrl.trim()) {
+          const safeUrl = item.imageUrl.trim();
+          if (/^(https?:\/\/|\.\/|\/|data:image\/)/i.test(safeUrl)) {
+            return `<img src="${safeUrl}" alt="${item.headline.replace(/"/g, '&quot;')}" loading="lazy" />`;
+          }
+        }
+        const safeLiveSvg = sanitizeSvg(item.svgMarkup);
+        if (safeLiveSvg) return safeLiveSvg;
+        const fn = SVG_TEMPLATES[item.artType] || SVG_TEMPLATES.globe;
+        return fn(item.theme.accent);
+      }
+
+      function triggerPowBurst(container, category) {
+        const words = SERIOUS_CATEGORIES.has(category)
+          ? ['WHOA!', 'WAIT...', 'NOTED!']
+          : ['POW!', 'HAHA!', 'BOOM!', 'ZAP!'];
+        const word = words[Math.floor(Math.random() * words.length)];
+        const el = document.createElement('div');
+        el.className =
+          'pow-burst pointer-events-none absolute left-1/2 top-1/2 z-30 px-4 py-1.5 rounded-2xl bg-amber-300 border-[3px] border-zinc-900 comic-shadow font-comic-title text-3xl text-zinc-900';
+        el.textContent = word;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 700);
+      }
+
+      async function shareCard(item) {
+        const text = `${item.headline} — ${getSpeechText(item)} (via ToonNews • ${item.source})`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'ToonNews', text, url: item.sourceUrl || location.href });
+            return;
+          } catch (_) {
+            // Fall through to copy fallback
+          }
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied toon headline to clipboard!');
+        } catch (_) {
+          showToast('Unable to copy right now');
+        }
+        ta.remove();
+      }
+
+      // --- Build Card Element ---
+      function buildCard(item, isStack) {
+        const outer = document.createElement('article');
+        outer.className = isStack
+          ? 'stack-slide w-full flex flex-col justify-center'
+          : 'w-full mb-3';
+
+        const cardHeightStyle = isStack
+          ? 'height: calc(100% - 0.5rem); max-height: 640px;'
+          : '';
+
+        const flipWrap = document.createElement('div');
+        flipWrap.className = 'flip-perspective w-full relative';
+        flipWrap.setAttribute('style', cardHeightStyle);
+
+        const flipInner = document.createElement('div');
+        flipInner.className = 'flip-inner w-full h-full';
+
+        // FRONT FACE
+        const front = document.createElement('div');
+        front.className = `${
+          isStack ? 'h-full' : ''
+        } flip-face flex flex-col justify-between rounded-3xl border-[3px] border-zinc-900 comic-shadow overflow-hidden bg-white`;
+
+        const artHeightClass = isStack
+          ? 'flex-1 min-h-[180px]'
+          : item.heightWeight > 1.25
+          ? 'h-44'
+          : 'h-32';
+
+        front.innerHTML = `
+          <div class="halftone relative ${artHeightClass} flex flex-col justify-between p-3 border-b-[3px] border-zinc-900" style="background-color: ${item.theme.bg}">
+            <div class="flex items-center justify-between gap-2 z-10">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border-2 border-zinc-900 ${item.theme.badge}">
+                ${item.category}
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 border border-zinc-900 text-zinc-800">
+                ${item.source}
+              </span>
+            </div>
+
+            <div class="art-slot w-full ${isStack ? 'max-h-[210px]' : 'h-full'} mx-auto my-auto flex items-center justify-center pointer-events-none">
+              ${renderArt(item)}
+            </div>
+
+            <div class="relative z-10 self-start max-w-[95%] rounded-2xl rounded-bl-sm bg-white border-2 border-zinc-900 px-2.5 py-1 comic-shadow-sm">
+              <p class="speech-text font-comic-body font-bold text-zinc-900 ${
+                isStack ? 'text-sm' : 'text-[11px] leading-snug'
+              }">
+                ${getSpeechText(item)}
+              </p>
+            </div>
+          </div>
+
+          <div class="p-3 bg-white flex flex-col gap-2">
+            <h2 class="font-comic-title leading-[1.08] text-zinc-900 ${
+              isStack ? 'text-2xl sm:text-3xl' : 'text-lg'
+            }">
+              ${item.headline}
+            </h2>
+
+            <!-- 4 Emoji Reactions -->
+            <div class="reaction-bar flex items-center justify-between gap-1">
+              ${EMOJIS.map(
+                (e) => `
+                <button
+                  type="button"
+                  data-emoji="${e.key}"
+                  class="flex-1 flex items-center justify-center gap-1 py-1 px-1.5 rounded-xl border-2 border-zinc-900 bg-zinc-50 hover:bg-amber-100 active:scale-95 transition text-[11px] font-extrabold"
+                >
+                  <span>${e.icon}</span>
+                  <span class="count tabular-nums">${item.reactions[e.key]}</span>
+                </button>`
+              ).join('')}
+            </div>
+
+            <!-- Action Row: Flip to Facts + Share -->
+            <div class="flex items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                class="btn-flip-facts flex-1 py-1.5 rounded-xl bg-amber-300 border-2 border-zinc-900 comic-shadow-sm text-[11px] font-extrabold uppercase tracking-wide active:translate-y-0.5 transition"
+              >
+                Facts ↺
+              </button>
+              <button
+                type="button"
+                class="btn-share px-3 py-1.5 rounded-xl bg-zinc-900 text-white border-2 border-zinc-900 comic-shadow-sm text-[11px] font-extrabold uppercase tracking-wide active:translate-y-0.5 transition"
+              >
+                Share
+              </button>
+            </div>
+          </div>
+        `;
+
+        // BACK FACE (Facts)
+        const back = document.createElement('div');
+        back.className = `flip-face flip-back absolute inset-0 rounded-3xl border-[3px] border-zinc-900 comic-shadow bg-[#fffdf5] p-4 flex flex-col justify-between overflow-y-auto`;
+        const factsList = (item.facts || ['Summary unavailable.'])
+          .map(
+            (f) =>
+              `<li class="flex gap-2 items-start text-xs font-semibold text-zinc-800 leading-snug"><span class="text-rose-500 font-black">•</span><span>${f}</span></li>`
+          )
+          .join('');
+
+        back.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border-2 border-zinc-900 bg-zinc-900 text-amber-300">
+                Fact Check
+              </span>
+              <span class="text-[10px] font-bold text-zinc-500">${item.source}</span>
+            </div>
+            <h3 class="font-comic-title text-xl leading-tight text-zinc-900">${item.headline}</h3>
+            <ul class="space-y-2 bg-white rounded-2xl border-2 border-zinc-900 p-3">
+              ${factsList}
+            </ul>
+            ${
+              item.sourceUrl
+                ? `<a href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-extrabold text-blue-600 underline underline-offset-2">Read original source ↗</a>`
+                : ''
+            }
+          </div>
+          <button
+            type="button"
+            class="btn-flip-toon mt-3 w-full py-2 rounded-xl bg-amber-300 border-2 border-zinc-900 comic-shadow-sm text-xs font-extrabold uppercase tracking-wide active:translate-y-0.5 transition"
+          >
+            Back to Toon ↺
+          </button>
+        `;
+
+        // Double-tap burst on art area
+        let lastTap = 0;
+        const artPanel = front.querySelector('.halftone');
+        const artSlot = front.querySelector('.art-slot');
+        const imgEl = artSlot.querySelector('img');
+        if (imgEl) {
+          imgEl.addEventListener('error', () => {
+            const safeLiveSvg = sanitizeSvg(item.svgMarkup);
+            const fn = SVG_TEMPLATES[item.artType] || SVG_TEMPLATES.globe;
+            artSlot.innerHTML = safeLiveSvg || fn(item.theme.accent);
+          }, { once: true });
+        }
+        artPanel.addEventListener('click', () => {
+          const now = Date.now();
+          if (now - lastTap < 300) {
+            triggerPowBurst(artPanel, item.category);
+          }
+          lastTap = now;
+        });
+
+        // Emoji reactions
+        const reactionBtns = front.querySelectorAll('.reaction-bar button');
+        reactionBtns.forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const key = btn.dataset.emoji;
+            const prev = item.reactions.picked;
+            if (prev === key) {
+              item.reactions[key]--;
+              item.reactions.picked = null;
+            } else {
+              if (prev) item.reactions[prev]--;
+              item.reactions[key]++;
+              item.reactions.picked = key;
+            }
+            reactionBtns.forEach((b) => {
+              const k = b.dataset.emoji;
+              b.querySelector('.count').textContent = item.reactions[k];
+              if (item.reactions.picked === k) {
+                b.classList.add('bg-amber-300');
+                b.classList.remove('bg-zinc-50');
+              } else {
+                b.classList.remove('bg-amber-300');
+                b.classList.add('bg-zinc-50');
+              }
+            });
+          });
+        });
+
+        // Flip buttons
+        front.querySelector('.btn-flip-facts').addEventListener('click', (e) => {
+          e.stopPropagation();
+          flipInner.classList.add('is-flipped');
+        });
+        back.querySelector('.btn-flip-toon').addEventListener('click', (e) => {
+          e.stopPropagation();
+          flipInner.classList.remove('is-flipped');
+        });
+
+        // Share button
+        front.querySelector('.btn-share').addEventListener('click', (e) => {
+          e.stopPropagation();
+          shareCard(item);
+        });
+
+        // Save reference so tone dial updates live
+        flipWrap.dataset.itemId = item.id;
+        flipWrap._itemData = item;
+
+        flipInner.appendChild(front);
+        flipInner.appendChild(back);
+        flipWrap.appendChild(flipInner);
+        outer.appendChild(flipWrap);
+        return outer;
+      }
+
+      // --- Append Batch (Infinite Feed) ---
+      function appendBatch(count = 6) {
+        if (state.isAppending) return;
+        state.isAppending = true;
+
+        for (let i = 0; i < count; i++) {
+          const item = createNewsItem(state.category);
+          const card = buildCard(item, state.mode === 'stack');
+          if (state.mode === 'stack') {
+            feedContainer.appendChild(card);
+          } else {
+            const leftH = masonryColLeft.scrollHeight;
+            const rightH = masonryColRight.scrollHeight;
+            if (leftH <= rightH) {
+              masonryColLeft.appendChild(card);
+            } else {
+              masonryColRight.appendChild(card);
+            }
+          }
+        }
+        state.isAppending = false;
+      }
+
+      // --- Render Categories ---
+      function renderCategories() {
+        categoryBar.innerHTML = '';
+        CATEGORIES.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = state.category === cat;
+          btn.className = `shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold border-2 border-zinc-900 transition ${
+            active
+              ? 'bg-zinc-900 text-amber-300 comic-shadow-sm'
+              : 'bg-white text-zinc-800 hover:bg-amber-100'
+          }`;
+          btn.textContent = cat;
+          btn.addEventListener('click', () => {
+            if (state.category === cat) return;
+            state.category = cat;
+            renderCategories();
+            resetFeed();
+          });
+          categoryBar.appendChild(btn);
+        });
+      }
+
+      // --- Reset & Render Feed ---
+      function resetFeed() {
+        feedContainer.innerHTML = '';
+        feedContainer.scrollTop = 0;
+
+        if (state.mode === 'stack') {
+          feedContainer.className = 'max-w-2xl mx-auto px-3 stack-feed no-scrollbar';
+          masonryColLeft = null;
+          masonryColRight = null;
+          btnStack.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-zinc-900 text-amber-300';
+          btnMasonry.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-700';
+        } else {
+          feedContainer.className = 'max-w-2xl mx-auto px-3 masonry-feed no-scrollbar';
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 gap-3 items-start';
+          masonryColLeft = document.createElement('div');
+          masonryColRight = document.createElement('div');
+          grid.appendChild(masonryColLeft);
+          grid.appendChild(masonryColRight);
+          feedContainer.appendChild(grid);
+          btnMasonry.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-zinc-900 text-amber-300';
+          btnStack.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-700';
+        }
+
+        appendBatch(8);
+      }
+
+      // --- Infinite Prefetch at 2 viewports from bottom ---
+      feedContainer.addEventListener(
+        'scroll',
+        () => {
+          const remaining =
+            feedContainer.scrollHeight - (feedContainer.scrollTop + feedContainer.clientHeight);
+          if (remaining < feedContainer.clientHeight * 2) {
+            appendBatch(6);
+          }
+        },
+        { passive: true }
+      );
+
+      // --- Mode Switchers ---
+      btnStack.addEventListener('click', () => {
+        if (state.mode === 'stack') return;
+        state.mode = 'stack';
+        resetFeed();
+      });
+
+      btnMasonry.addEventListener('click', () => {
+        if (state.mode === 'masonry') return;
+        state.mode = 'masonry';
+        resetFeed();
+      });
+
+      // --- Tone Dial ---
+      toneSelect.addEventListener('change', (e) => {
+        state.tone = e.target.value;
+        document.querySelectorAll('.flip-perspective').forEach((wrap) => {
+          const item = wrap._itemData;
+          if (!item) return;
+          const p = wrap.querySelector('.speech-text');
+          if (p) p.textContent = getSpeechText(item);
+        });
+      });
+
+      // --- Load optional live feed.json with silent fallback ---
+      async function loadLiveFeed() {
+        try {
+          const res = await fetch('./feed.json', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            NEWS_DECK = data;
+            resetFeed();
+          }
+        } catch (_) {
+          // Offline or no feed.json present — stay on fallback deck
+        }
+      }
+
+      // --- Init ---
+      renderCategories();
+      resetFeed();
+      loadLiveFeed();
+    })();
+  </script>
+</body>
+</html>
