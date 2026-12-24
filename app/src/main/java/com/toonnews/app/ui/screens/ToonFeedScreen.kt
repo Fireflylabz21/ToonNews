@@ -2,9 +2,10 @@ package com.toonnews.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,11 +27,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,22 +51,45 @@ import kotlinx.coroutines.launch
 @Composable
 fun ToonFeedScreen(viewModel: ToonNewsViewModel) {
     val context = LocalContext.current
-    val feedList = viewModel.feedList.filter {
-        viewModel.selectedCategory == "All" || it.category.equals(viewModel.selectedCategory, ignoreCase = true)
+    var currentBottomTab by remember { mutableStateOf("feed") }
+    var searchQuery by remember { mutableStateOf("") }
+    var isSearchActive by remember { mutableStateOf(false) }
+
+    val feedList = viewModel.feedList.filter { toon ->
+        val matchesCategory = viewModel.selectedCategory == "All" || toon.category.equals(viewModel.selectedCategory, ignoreCase = true)
+        val matchesSearch = searchQuery.isBlank() || toon.headline.contains(searchQuery, ignoreCase = true) || toon.source.contains(searchQuery, ignoreCase = true)
+        val matchesTab = when (currentBottomTab) {
+            "trending" -> toon.reactions.values.sum() > 25
+            "saved" -> toon.isBookmarked
+            else -> true
+        }
+        matchesCategory && matchesSearch && matchesTab
     }
 
     Scaffold(
         containerColor = PaperBackground,
         topBar = {
-            TopStickyBar(
-                selectedCategory = viewModel.selectedCategory,
-                currentTone = viewModel.currentTone,
-                feedMode = viewModel.feedMode,
-                isRefreshing = viewModel.isRefreshing,
-                onSelectCategory = { viewModel.selectCategory(it) },
-                onSelectTone = { viewModel.setTone(it) },
-                onToggleFeedMode = { viewModel.toggleFeedMode(it) },
-                onRefresh = { viewModel.refreshFeed() }
+            Column(modifier = Modifier.background(PaperBackground)) {
+                TopStickyBar(
+                    selectedCategory = viewModel.selectedCategory,
+                    currentTone = viewModel.currentTone,
+                    feedMode = viewModel.feedMode,
+                    isRefreshing = viewModel.isRefreshing,
+                    searchQuery = searchQuery,
+                    isSearchActive = isSearchActive,
+                    onSearchQueryChanged = { searchQuery = it },
+                    onToggleSearch = { isSearchActive = !isSearchActive; if (!isSearchActive) searchQuery = "" },
+                    onSelectCategory = { viewModel.selectCategory(it) },
+                    onSelectTone = { viewModel.setTone(it) },
+                    onToggleFeedMode = { viewModel.toggleFeedMode(it) },
+                    onRefresh = { viewModel.refreshFeed() }
+                )
+            }
+        },
+        bottomBar = {
+            ComicBottomNavigationBar(
+                currentTab = currentBottomTab,
+                onTabSelected = { currentBottomTab = it }
             )
         }
     ) { paddingValues ->
@@ -74,7 +98,60 @@ fun ToonFeedScreen(viewModel: ToonNewsViewModel) {
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (viewModel.feedMode == "stack") {
+            if (viewModel.isRefreshing && feedList.isEmpty()) {
+                // Skeleton Loading State
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    repeat(3) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                                .comicCard(backgroundColor = Color(0xFFE5E5E5), borderWidth = 2.dp)
+                        )
+                    }
+                }
+            } else if (feedList.isEmpty()) {
+                // Delightful Empty State
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .comicButton(backgroundColor = AccentYellow, borderWidth = 3.dp)
+                            .padding(24.dp)
+                    ) {
+                        Text(
+                            text = "👀",
+                            fontSize = 48.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "No Toons Found Here!",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 20.sp,
+                        color = InkBlack
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Try switching categories, clearing search, or hit Live Sync to fetch fresh comic news.",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        color = InkBlack,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else if (viewModel.feedMode == "stack") {
                 val pagerState = rememberPagerState(pageCount = { feedList.size })
                 LaunchedEffect(pagerState.currentPage) {
                     viewModel.prefetchMoreIfNeeded(pagerState.currentPage)
@@ -91,6 +168,7 @@ fun ToonFeedScreen(viewModel: ToonNewsViewModel) {
                             toon = toon,
                             currentTone = viewModel.currentTone,
                             onFlip = { viewModel.toggleFlip(toon.id) },
+                            onBookmark = { viewModel.toggleBookmark(toon.id) },
                             onReact = { emoji -> viewModel.react(toon.id, emoji) },
                             onShare = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -124,6 +202,7 @@ fun ToonFeedScreen(viewModel: ToonNewsViewModel) {
                             toon = toon,
                             currentTone = viewModel.currentTone,
                             onFlip = { viewModel.toggleFlip(toon.id) },
+                            onBookmark = { viewModel.toggleBookmark(toon.id) },
                             onReact = { emoji -> viewModel.react(toon.id, emoji) },
                             onShare = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -152,6 +231,10 @@ fun TopStickyBar(
     currentTone: String,
     feedMode: String,
     isRefreshing: Boolean,
+    searchQuery: String,
+    isSearchActive: Boolean,
+    onSearchQueryChanged: (String) -> Unit,
+    onToggleSearch: () -> Unit,
     onSelectCategory: (String) -> Unit,
     onSelectTone: (String) -> Unit,
     onToggleFeedMode: (String) -> Unit,
@@ -210,7 +293,20 @@ fun TopStickyBar(
 
             // Tone & View Controls
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Tone Selector Dropdown / Pills
+                // Search Toggle Button
+                Box(
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isSearchActive) AccentYellow else PaperBackground)
+                        .border(1.dp, InkBlack, RoundedCornerShape(6.dp))
+                        .clickable { onToggleSearch() }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                ) {
+                    Text(text = "🔍", fontSize = 11.sp)
+                }
+
+                // Tone Selector Pills
                 listOf("roast", "deadpan", "eli5").forEach { tone ->
                     val isSelected = currentTone.equals(tone, ignoreCase = true)
                     Box(
@@ -231,7 +327,7 @@ fun TopStickyBar(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 // Feed Mode Toggle
                 Box(
@@ -251,6 +347,32 @@ fun TopStickyBar(
                         color = InkBlack
                     )
                 }
+            }
+        }
+
+        // Expandable Search Bar
+        AnimatedVisibility(visible = isSearchActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChanged,
+                    placeholder = { Text("Search headlines or sources...", fontSize = 12.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    textStyle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = InkBlack,
+                        unfocusedBorderColor = InkBlack
+                    )
+                )
             }
         }
 
@@ -288,10 +410,52 @@ fun TopStickyBar(
 }
 
 @Composable
+fun ComicBottomNavigationBar(
+    currentTab: String,
+    onTabSelected: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(PaperBackground)
+            .border(2.dp, InkBlack)
+            .padding(vertical = 8.dp, horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val tabs = listOf(
+            Triple("feed", "📰 Feed", AccentYellow),
+            Triple("trending", "🔥 Trending", AccentPink),
+            Triple("saved", "🔖 Saved", AccentBlue)
+        )
+
+        tabs.forEach { (id, label, color) ->
+            val isSelected = currentTab == id
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isSelected) color else PaperBackground)
+                    .border(if (isSelected) 2.dp else 1.dp, InkBlack, RoundedCornerShape(8.dp))
+                    .clickable { onTabSelected(id) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Black,
+                    color = InkBlack
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun ToonCardItem(
     toon: ToonItem,
     currentTone: String,
     onFlip: () -> Unit,
+    onBookmark: () -> Unit,
     onReact: (String) -> Unit,
     onShare: () -> Unit,
     onOpenSource: () -> Unit,
@@ -315,6 +479,7 @@ fun ToonCardItem(
                 toon = toon,
                 currentTone = currentTone,
                 onFlip = onFlip,
+                onBookmark = onBookmark,
                 onReact = onReact,
                 onShare = onShare
             )
@@ -337,6 +502,7 @@ fun CardFrontFace(
     toon: ToonItem,
     currentTone: String,
     onFlip: () -> Unit,
+    onBookmark: () -> Unit,
     onReact: (String) -> Unit,
     onShare: () -> Unit
 ) {
@@ -350,24 +516,38 @@ fun CardFrontFace(
             .padding(12.dp)
     ) {
         Column {
-            // Category & Source Pill
+            // Category, Bookmark & Source Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .background(AccentBlue)
-                        .border(1.5.dp, InkBlack)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = toon.category.uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = InkBlack
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .background(AccentBlue)
+                            .border(1.5.dp, InkBlack)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = toon.category.uppercase(),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkBlack
+                        )
+                    }
+
+                    // Bookmark Button
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (toon.isBookmarked) AccentYellow else PaperBackground)
+                            .border(1.dp, InkBlack, CircleShape)
+                            .clickable { onBookmark() }
+                            .padding(4.dp)
+                    ) {
+                        Text(text = if (toon.isBookmarked) "🔖" else "📌", fontSize = 10.sp)
+                    }
                 }
 
                 Text(

@@ -21,6 +21,7 @@ data class ToonItem(
     @SerializedName("sourceUrl") val sourceUrl: String,
     @SerializedName("facts") val facts: List<String>,
     @SerializedName("toneSafety") val toneSafety: String,
+    val isBookmarked: Boolean = false,
     // Interactive local state
     val reactions: MutableMap<String, Int> = mutableMapOf(
         "😂" to (12..340).random(),

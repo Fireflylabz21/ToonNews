@@ -128,6 +128,16 @@ class ToonNewsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun toggleBookmark(itemId: String) {
+        feedList = feedList.map { item ->
+            if (item.id == itemId) {
+                item.copy(isBookmarked = !item.isBookmarked)
+            } else {
+                item.copy()
+            }
+        }
+    }
+
     fun react(itemId: String, emoji: String) {
         feedList = feedList.map { item ->
             if (item.id == itemId) {
