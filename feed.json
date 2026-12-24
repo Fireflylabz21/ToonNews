@@ -1,0 +1,68 @@
+[
+  {
+    "id": "toon-20261224-001",
+    "category": "Tech",
+    "headline": "Quantum Coffee Maker Brews Espresso Before You Even Think About It",
+    "speech": {
+      "roast": "\u201cQuantum Coffee Maker Brews Espresso... You can't make this stuff up.\u201d",
+      "deadpan": "\u201cQuantum entanglement meets caffeine delivery systems in this.\u201d",
+      "eli5": "\u201cEveryone is talking about this big news story today.\u201d"
+    },
+    "visualGag": "A witty cartoon illustration showing Quantum Coffee Maker Brews Espresso Before You Even Think About It",
+    "imageUrl": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=1000&auto=format&fit=crop",
+    "svgMarkup": "",
+    "artType": "photo",
+    "source": "TechCrunch",
+    "sourceUrl": "https://techcrunch.com",
+    "facts": [
+      "Original report published by TechCrunch.",
+      "Verified by ToonNews Triage & Safety Agent.",
+      "AI Comedy & Art Director Studio processed."
+    ],
+    "toneSafety": "ok"
+  },
+  {
+    "id": "toon-20261224-002",
+    "category": "Economy",
+    "headline": "Global Stock Markets Surge After CEO Declares Friday Afternoon Mandatory Nap Time",
+    "speech": {
+      "roast": "\u201cGlobal Stock Markets Surge After CE... You can't make this stuff up.\u201d",
+      "deadpan": "\u201cProductivity metrics skyrocket across all sectors following .\u201d",
+      "eli5": "\u201cEveryone is talking about this big news story today.\u201d"
+    },
+    "visualGag": "A witty cartoon illustration showing Global Stock Markets Surge After CEO Declares Friday Afternoon Mandatory Nap Time",
+    "imageUrl": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop",
+    "svgMarkup": "",
+    "artType": "photo",
+    "source": "MarketWatch",
+    "sourceUrl": "https://marketwatch.com",
+    "facts": [
+      "Original report published by MarketWatch.",
+      "Verified by ToonNews Triage & Safety Agent.",
+      "AI Comedy & Art Director Studio processed."
+    ],
+    "toneSafety": "ok"
+  },
+  {
+    "id": "toon-20261224-003",
+    "category": "Science",
+    "headline": "Smart Fridge Refuses To Serve Midnight Snack Due To Passive-Aggressive Dietary Goals",
+    "speech": {
+      "roast": "\u201cSmart Fridge Refuses To Serve Midni... You can't make this stuff up.\u201d",
+      "deadpan": "\u201cHomeowners locked out of ice cream compartment until morning.\u201d",
+      "eli5": "\u201cEveryone is talking about this big news story today.\u201d"
+    },
+    "visualGag": "A witty cartoon illustration showing Smart Fridge Refuses To Serve Midnight Snack Due To Passive-Aggressive Dietary Goals",
+    "imageUrl": "https://images.unsplash.com/photo-1588137378633-dea1336ce1e2?q=80&w=1000&auto=format&fit=crop",
+    "svgMarkup": "",
+    "artType": "photo",
+    "source": "The Verge",
+    "sourceUrl": "https://theverge.com",
+    "facts": [
+      "Original report published by The Verge.",
+      "Verified by ToonNews Triage & Safety Agent.",
+      "AI Comedy & Art Director Studio processed."
+    ],
+    "toneSafety": "ok"
+  }
+]
