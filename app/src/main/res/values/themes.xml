@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.ToonNews" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.ToonNews" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">#FFFDF5</item>
         <item name="android:windowBackground">#FFFDF5</item>
     </style>

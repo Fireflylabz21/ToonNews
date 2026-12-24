@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: ToonNewsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate()
+        super.onCreate(savedInstanceState)
         setContent {
             ToonTheme {
                 Surface(
