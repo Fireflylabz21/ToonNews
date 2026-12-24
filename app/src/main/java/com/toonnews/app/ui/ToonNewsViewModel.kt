@@ -1,13 +1,22 @@
 package com.toonnews.app.ui
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.toonnews.app.data.FallbackToonRepository
 import com.toonnews.app.data.ToonItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.URL
 
-class ToonNewsViewModel : ViewModel() {
+class ToonNewsViewModel(application: Application) : AndroidViewModel(application) {
     var feedList by mutableStateOf<List<ToonItem>>(emptyList())
         private set
 
@@ -20,13 +29,81 @@ class ToonNewsViewModel : ViewModel() {
     var feedMode by mutableStateOf("stack") // stack, masonry
         private set
 
+    var isRefreshing by mutableStateOf(false)
+        private set
+
+    // Live agent backend feed URL
+    private val liveFeedUrl = "https://toonnews.pages.dev/feed.json"
+    private val cacheFile = File(application.filesDir, "cached_feed.json")
+
     init {
+        loadInitialFeed()
+    }
+
+    private fun loadInitialFeed() {
+        // 1. Instantly load local cache if available so offline mode shows latest agent news
+        val cached = loadFromCache()
+        if (cached.isNotEmpty()) {
+            feedList = cached
+        } else {
+            feedList = FallbackToonRepository.fallbackToons
+        }
+
+        // 2. Fetch live network feed in background
         loadFeed()
     }
 
-    private fun loadFeed() {
-        // Load fallback initial deck or feed.json
-        feedList = FallbackToonRepository.fallbackToons
+    fun loadFeed() {
+        viewModelScope.launch {
+            isRefreshing = true
+            val remoteToons = fetchLiveFeed(liveFeedUrl)
+            if (remoteToons.isNotEmpty()) {
+                feedList = remoteToons
+                saveToCache(remoteToons)
+            } else if (feedList.isEmpty()) {
+                feedList = FallbackToonRepository.fallbackToons
+            }
+            isRefreshing = false
+        }
+    }
+
+    private suspend fun fetchLiveFeed(urlStr: String): List<ToonItem> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val jsonString = URL(urlStr).readText()
+                val type = object : TypeToken<List<ToonItem>>() {}.type
+                val items: List<ToonItem> = Gson().fromJson(jsonString, type)
+                items.filter { it.toneSafety != "skip" }
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    private fun saveToCache(items: List<ToonItem>) {
+        try {
+            val json = Gson().toJson(items)
+            cacheFile.writeText(json)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun loadFromCache(): List<ToonItem> {
+        return try {
+            if (cacheFile.exists()) {
+                val json = cacheFile.readText()
+                val type = object : TypeToken<List<ToonItem>>() {}.type
+                Gson().fromJson<List<ToonItem>>(json, type)?.filter { it.toneSafety != "skip" } ?: emptyList()
+            } else {
+                emptyList()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun refreshFeed() {
+        loadFeed()
     }
 
     fun selectCategory(category: String) {
@@ -76,7 +153,8 @@ class ToonNewsViewModel : ViewModel() {
     fun prefetchMoreIfNeeded(currentIndex: Int) {
         if (currentIndex >= feedList.size - 2) {
             // Silently append duplicated batch for endless bottomless feed
-            val duplicated = FallbackToonRepository.fallbackToons.shuffled().map {
+            val source = if (feedList.isNotEmpty()) feedList else FallbackToonRepository.fallbackToons
+            val duplicated = source.shuffled().map {
                 it.copy(id = "${it.id}-${System.currentTimeMillis()}")
             }
             feedList = feedList + duplicated

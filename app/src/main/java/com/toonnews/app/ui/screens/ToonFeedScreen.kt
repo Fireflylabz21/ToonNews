@@ -61,9 +61,11 @@ fun ToonFeedScreen(viewModel: ToonNewsViewModel) {
                 selectedCategory = viewModel.selectedCategory,
                 currentTone = viewModel.currentTone,
                 feedMode = viewModel.feedMode,
+                isRefreshing = viewModel.isRefreshing,
                 onSelectCategory = { viewModel.selectCategory(it) },
                 onSelectTone = { viewModel.setTone(it) },
-                onToggleFeedMode = { viewModel.toggleFeedMode(it) }
+                onToggleFeedMode = { viewModel.toggleFeedMode(it) },
+                onRefresh = { viewModel.refreshFeed() }
             )
         }
     ) { paddingValues ->
@@ -149,9 +151,11 @@ fun TopStickyBar(
     selectedCategory: String,
     currentTone: String,
     feedMode: String,
+    isRefreshing: Boolean,
     onSelectCategory: (String) -> Unit,
     onSelectTone: (String) -> Unit,
-    onToggleFeedMode: (String) -> Unit
+    onToggleFeedMode: (String) -> Unit,
+    onRefresh: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -168,8 +172,11 @@ fun TopStickyBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Brand Logo
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Brand Logo + Live Sync button
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Box(
                     modifier = Modifier
                         .comicCard(backgroundColor = AccentYellow, borderWidth = 2.dp, shadowOffsetX = 2.dp, shadowOffsetY = 2.dp)
@@ -177,8 +184,28 @@ fun TopStickyBar(
                 ) {
                     Text("T!", fontWeight = FontWeight.Black, fontSize = 20.sp, color = InkBlack)
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("ToonNews", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = InkBlack)
+                Column {
+                    Text("ToonNews", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = InkBlack, lineHeight = 20.sp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.clickable { if (!isRefreshing) onRefresh() }
+                    ) {
+                        Text(
+                            text = if (isRefreshing) "Syncing agents..." else "🔄 Live Sync",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color.Blue
+                        )
+                        if (isRefreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(10.dp),
+                                strokeWidth = 1.5.dp,
+                                color = Color.Blue
+                            )
+                        }
+                    }
+                }
             }
 
             // Tone & View Controls
