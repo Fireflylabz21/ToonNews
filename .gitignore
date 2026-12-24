@@ -1,0 +1,11 @@
+# Local environment variables and API keys
+local.env
+
+# Build outputs
+/build/
+/app/build/
+.gradle/
+.idea/
+*.iml
+local.properties
+.DS_Store
